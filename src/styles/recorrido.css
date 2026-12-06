@@ -1,0 +1,337 @@
+/* Tu recorrido: pestaña de papel en el borde y una hoja que se despliega.
+   Desktop: pestaña vertical en el borde izquierdo, a media altura; la hoja se
+   desdobla hacia la derecha. Mobile: pestaña colgada arriba a la izquierda; la
+   hoja se desenrolla hacia abajo. Se anima con clip-path (con margen para la
+   sombra) y opacidad; el pliegue es un sombreado que se va al abrirse. */
+
+.recorrido {
+  --recorrido-papel: #f8f1e6;
+  --recorrido-sombra: 0 10px 34px rgb(46 38 33 / 16%), 0 2px 6px rgb(46 38 33 / 8%);
+  --recorrido-abre: 650ms;
+  --recorrido-cerrada: inset(-40px -40px 100% -40px round 14px);
+  --recorrido-abierta: inset(-40px -40px -40px -40px round 14px);
+
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Pestaña ---------- */
+
+.recorrido__pestana {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: max(12px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 0 0 12px 12px;
+  padding: 0 12px 0 9px;
+  color: var(--ink-soft, #5f534a);
+  background:
+    linear-gradient(to bottom, rgb(46 38 33 / 7%), transparent 40%),
+    var(--recorrido-papel);
+  box-shadow: 0 3px 10px rgb(46 38 33 / 12%);
+  cursor: pointer;
+  transition: color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), transform 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.recorrido__sello {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--paper, #f5ede1);
+  background: var(--vermilion, #b04e37);
+  font-family: var(--font-kanji, "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif);
+  font-size: .8125rem;
+  line-height: 1;
+  transform: rotate(-4deg);
+}
+
+.recorrido__rotulo {
+  font-size: .8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.recorrido__rotulo::first-letter { text-transform: uppercase; }
+
+/* Mobile: "Recorrido" a secas; en desktop, vertical, "Tu recorrido". */
+.recorrido__tu { display: none; }
+
+.recorrido--abierto .recorrido__pestana { color: var(--ink, #2e2621); }
+
+/* ---------- Hoja ---------- */
+
+.recorrido__hoja {
+  position: fixed;
+  z-index: 49;
+  top: 52px;
+  left: max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 24px));
+  max-height: 70vh;
+  border-radius: 14px;
+  color: var(--ink, #2e2621);
+  background: var(--grano, none), var(--recorrido-papel);
+  box-shadow: var(--recorrido-sombra);
+  visibility: hidden;
+  opacity: 0;
+  clip-path: var(--recorrido-cerrada);
+  transition:
+    clip-path var(--recorrido-abre) var(--ease-papel, cubic-bezier(.76, 0, .24, 1)),
+    opacity 320ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)) 200ms,
+    visibility 0s linear var(--recorrido-abre);
+}
+
+@supports (height: 100dvh) {
+  .recorrido__hoja { max-height: 70dvh; }
+}
+
+/* Pliegue: sombra de papel doblado que se disipa al terminar de abrirse. */
+.recorrido__hoja::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, transparent 55%, rgb(46 38 33 / 14%));
+  content: "";
+  pointer-events: none;
+  transition: opacity var(--recorrido-abre) var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.recorrido--abierto .recorrido__hoja {
+  visibility: visible;
+  opacity: 1;
+  clip-path: var(--recorrido-abierta);
+  transition:
+    clip-path var(--recorrido-abre) var(--ease-papel, cubic-bezier(.76, 0, .24, 1)),
+    opacity 200ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)),
+    visibility 0s;
+}
+
+.recorrido--abierto .recorrido__hoja::after { opacity: 0; }
+
+.recorrido__cabeza {
+  position: relative;
+  flex: none;
+  padding: 22px 52px 14px;
+  text-align: center;
+}
+
+.recorrido__titulo { font-size: 1.75rem; }
+
+.recorrido__cuenta {
+  margin: 4px 0 0;
+  color: var(--muted, #6f6257);
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.recorrido__cerrar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--ink-soft, #5f534a);
+  background: none;
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+  transition: color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), background-color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+/* Lo único que scrollea: la rueda y el swipe quedan adentro. */
+.recorrido__cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 24px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline, rgb(46 38 33 / 12%)) transparent;
+}
+
+.recorrido__kicker { margin: 0 0 10px; text-align: center; }
+
+/* Foco: lo que hay que practicar ahora, arriba de todo. */
+.recorrido__foco {
+  margin: 4px 0 26px;
+  padding: 16px 4px 20px;
+  border-block: 1px solid var(--hairline, rgb(46 38 33 / 12%));
+  text-align: center;
+}
+
+.recorrido__foco .recorrido__kicker { color: var(--vermilion, #b04e37); }
+
+.recorrido__foco-area {
+  margin: 0 auto;
+  max-width: 30ch;
+  font-size: 1.1875rem;
+  font-weight: 500;
+  font-variation-settings: "SOFT" 100, "opsz" 36;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.recorrido__foco-texto {
+  margin: 8px auto 0;
+  max-width: 34ch;
+  color: var(--ink-soft, #5f534a);
+  font-size: 1rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.recorrido__foco-origen {
+  margin: 10px 0 0;
+  color: var(--muted, #6f6257);
+  font-size: .8125rem;
+}
+
+.history-empty {
+  max-width: 28ch;
+  margin: 8px auto 4px;
+  color: var(--ink-soft, #5f534a);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.history-progress { margin-bottom: 24px; }
+.history-score { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: .9375rem; }
+.history-score-name { flex: 0 0 6rem; color: var(--ink-soft, #5f534a); }
+.history-score .score-track { flex: 1; }
+.history-score-value { width: 1.5rem; color: var(--ink, #2e2621); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.history-trend { width: 1rem; font-weight: 700; text-align: center; }
+
+.history-list { display: grid; gap: 4px; margin: 0 -10px; }
+
+.history-session-toggle {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radio, 14px);
+  padding: 12px 14px;
+  color: var(--ink, #2e2621);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.history-session-top { display: flex; justify-content: space-between; gap: 8px; color: var(--muted, #6f6257); font-size: .875rem; }
+.history-session-name { display: block; overflow: hidden; margin: 2px 0; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.history-session-area { color: var(--vermilion, #b04e37); font-size: .9375rem; font-weight: 500; }
+.history-session-tag { margin-left: 8px; color: var(--muted, #6f6257); font-size: .875rem; font-style: normal; font-variant-numeric: tabular-nums; }
+.history-detail { padding: 2px 14px 14px; color: var(--ink-soft, #5f534a); font-size: .9375rem; }
+.history-detail p { margin: 0 0 8px; }
+.history-detail details { margin: 4px 0; }
+.history-detail summary { min-height: 44px; padding: 10px 0; color: var(--ink, #2e2621); cursor: pointer; font-weight: 500; }
+.history-detail ul { margin: 4px 0 8px; padding-left: 18px; }
+
+.history-delete {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  color: var(--vermilion-deep, #8e3c29);
+  background: none;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+@media (hover: hover) {
+  .recorrido__pestana:hover { color: var(--ink, #2e2621); }
+  .recorrido__cerrar:hover { color: var(--ink, #2e2621); background: var(--paper-deep, #ecdfcd); }
+  .history-session-toggle:hover { background: var(--paper-deep, #ecdfcd); }
+  .history-delete:hover { color: var(--vermilion, #b04e37); }
+}
+
+/* ---------- Desktop: pestaña vertical en el borde izquierdo ---------- */
+
+@media (min-width: 861px) {
+  .recorrido {
+    --recorrido-cerrada: inset(-40px 100% -40px 0 round 0 14px 14px 0);
+    --recorrido-abierta: inset(-40px -40px -40px 0 round 0 14px 14px 0);
+  }
+
+  .recorrido__pestana {
+    top: 50%;
+    left: 0;
+    flex-direction: column;
+    gap: 12px;
+    width: 44px;
+    height: auto;
+    border-radius: 0 12px 12px 0;
+    padding: 14px 0 16px;
+    background:
+      linear-gradient(to right, rgb(46 38 33 / 7%), transparent 45%),
+      var(--recorrido-papel);
+    translate: 0 -50%;
+  }
+
+  .recorrido__rotulo {
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+  }
+
+  .recorrido__tu { display: inline; }
+
+  .recorrido__hoja {
+    top: 50%;
+    left: 44px;
+    width: min(400px, calc(100vw - 140px));
+    max-height: min(80vh, 680px);
+    border-radius: 0 14px 14px 0;
+    translate: 0 -50%;
+  }
+
+  @supports (height: 100dvh) {
+    .recorrido__hoja { max-height: min(80dvh, 680px); }
+  }
+
+  /* El pliegue corre a lo largo del borde que se despliega. */
+  .recorrido__hoja::after {
+    background: linear-gradient(to right, transparent 55%, rgb(46 38 33 / 14%));
+  }
+
+  @media (hover: hover) {
+    .recorrido__pestana:hover { transform: translateX(3px); }
+  }
+}
+
+/* ---------- Movimiento reducido: fundido corto, sin desplegado ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .recorrido {
+    --recorrido-cerrada: var(--recorrido-abierta);
+  }
+
+  .recorrido__hoja,
+  .recorrido--abierto .recorrido__hoja {
+    transition: opacity 200ms linear, visibility 0s linear 200ms;
+  }
+
+  .recorrido--abierto .recorrido__hoja { transition: opacity 200ms linear, visibility 0s; }
+
+  .recorrido__hoja::after { display: none; }
+
+  @media (min-width: 861px) and (hover: hover) {
+    .recorrido__pestana:hover { transform: none; }
+  }
+}

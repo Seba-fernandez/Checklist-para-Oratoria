@@ -1,0 +1,73 @@
+/* Revelado de textos. Cuelga del estado del paginador (data-estado en .pagina):
+   arranca cuando la pantalla pasa a 'activa', sigue su curso mientras sale y
+   se reinicia al volver a ella. Las demoras llegan por --d (utils/revelado.js).
+   Se anima con `translate` y no con `transform`, así no pisa los transform de
+   hover o :active de cada pieza. */
+
+.pagina:is([data-estado="activa"], [data-estado="sale"]) {
+  --revelado-base: 140ms;   /* deja que la pantalla empiece a llegar */
+}
+
+/* Títulos: palabra por palabra desde una máscara, 1000 ms, 45 ms entre palabras. */
+.texto-revelado { text-wrap: balance; }
+
+.texto-revelado__mascara {
+  display: inline-block;
+  overflow: hidden;
+  /* Aire para tildes y descendentes sin mover la caja de la línea. */
+  margin-block: -.12em -.2em;
+  padding-block: .12em .2em;
+  vertical-align: top;
+}
+
+.texto-revelado__palabra {
+  display: inline-block;
+  translate: 0 115%;
+}
+
+.texto-revelado__palabra--acento { color: var(--vermilion, #b04e37); }
+
+.pagina:is([data-estado="activa"], [data-estado="sale"]) .texto-revelado__palabra {
+  animation: revelado-palabra 1000ms var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)) both;
+  animation-delay: calc(var(--revelado-base) + var(--d, 0ms) + var(--i, 0) * 45ms);
+}
+
+/* Párrafos, filas y controles: suben un poco y aparecen, escalonados por --d. */
+.revela {
+  opacity: 0;
+  translate: 0 14px;
+}
+
+.pagina:is([data-estado="activa"], [data-estado="sale"]) .revela {
+  animation: revelado-fila 900ms var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)) both;
+  animation-delay: calc(var(--revelado-base) + var(--d, 0ms));
+}
+
+@keyframes revelado-palabra {
+  from { translate: 0 115%; }
+  to { translate: 0 0; }
+}
+
+@keyframes revelado-fila {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Movimiento reducido: fundidos de 250 ms, sin desplazamiento ni escalonado largo. */
+@media (prefers-reduced-motion: reduce) {
+  .texto-revelado__palabra,
+  .revela {
+    opacity: 0;
+    translate: none;
+  }
+
+  .pagina:is([data-estado="activa"], [data-estado="sale"]) :is(.texto-revelado__palabra, .revela) {
+    animation: revelado-fundido 250ms linear both;
+    animation-delay: 0ms;
+  }
+
+  @keyframes revelado-fundido {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}

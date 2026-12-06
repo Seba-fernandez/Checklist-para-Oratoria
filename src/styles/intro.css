@@ -1,0 +1,177 @@
+/* Presentación previa a la evaluación: 5 pantallas del paginador, compuestas
+   sobre un eje vertical. Las entradas viven en texto-revelado.css. */
+
+.intro-escena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--ink, #2e2621);
+  text-align: center;
+}
+
+.intro-escena__contenido {
+  width: 100%;
+  max-width: 38rem;
+}
+
+/* ---------- Tipografía ---------- */
+
+.intro-kicker {
+  margin: 0 0 clamp(1rem, 2.6vh, 1.6rem);
+  color: var(--muted, #6f6257);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.intro-kicker__kanji {
+  color: var(--vermilion, #b04e37);
+  font-family: var(--font-kanji, "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif);
+  font-size: 1.15rem;
+  letter-spacing: 0;
+}
+
+.intro-kicker__sep { letter-spacing: .1em; }
+
+.intro-titulo {
+  margin: 0;
+  color: var(--ink, #2e2621);
+  font-size: clamp(2.4rem, 6.2vw, 4.6rem);
+  font-weight: 450;
+  font-variation-settings: "SOFT" 100, "opsz" 72;
+  letter-spacing: -.01em;
+  line-height: 1.08;
+}
+
+.intro-cuerpo {
+  max-width: 34ch;
+  margin: clamp(1.2rem, 3vh, 1.8rem) auto 0;
+  color: var(--ink-soft, #5f534a);
+  font-size: clamp(1.0625rem, .9rem + .5vw, 1.3rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* Listas: columna centrada, cada fila alineada a la izquierda dentro de ella. */
+.intro-lista {
+  display: grid;
+  gap: .55rem;
+  width: min(100%, 34ch);
+  margin: clamp(1.2rem, 3vh, 1.8rem) auto 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft, #5f534a);
+  font-size: clamp(1.0625rem, .9rem + .5vw, 1.3rem);
+  line-height: 1.5;
+  text-align: left;
+}
+
+.intro-lista__item {
+  display: flex;
+  align-items: baseline;
+  gap: .9rem;
+}
+
+.intro-lista__marca {
+  flex: none;
+  min-width: 1ch;
+  color: var(--vermilion, #b04e37);
+  font-size: 1.25em;
+  font-weight: 400;
+  font-variation-settings: "SOFT" 100, "opsz" 144;
+  line-height: 1;
+  text-align: center;
+}
+
+/* Viñeta de las listas sin número: un punto de tinta bermellón. */
+.intro-lista__marca:empty {
+  width: 6px;
+  min-width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  translate: 0 -.3em;
+}
+
+/* ---------- Botón "Empezar la evaluación" ---------- */
+
+.intro-empezar {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 48px;
+  margin-top: clamp(1.6rem, 4vh, 2.4rem);
+  border: 0;
+  border-radius: var(--radio, 14px);
+  padding: .7rem 1.6rem;
+  color: var(--paper, #f5ede1);
+  background: var(--vermilion, #b04e37);
+  cursor: pointer;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  transition: background-color 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.intro-empezar__flecha {
+  display: inline-block;
+  transition: transform 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.intro-empezar:focus-visible .intro-empezar__flecha { transform: translateX(4px); }
+
+@media (hover: hover) {
+  .intro-empezar:hover { background: var(--vermilion-deep, #8e3c29); }
+  .intro-empezar:hover .intro-empezar__flecha { transform: translateX(4px); }
+}
+
+/* ---------- Pista de la primera visita y atajo (escena 1) ---------- */
+
+.intro-pista {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .6rem;
+  margin-top: clamp(2rem, 8vh, 4.5rem);
+}
+
+.intro-pista__texto {
+  margin: 0;
+  color: var(--muted, #6f6257);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  transition: opacity 400ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.intro-pista__texto.is-vista { opacity: 0; }
+
+.intro-pista__saltar {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radio, 14px);
+  padding: .5rem 1rem;
+  color: var(--ink-soft, #5f534a);
+  background: none;
+  cursor: pointer;
+  font-size: .9375rem;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-campo, rgb(46 38 33 / 26%));
+  text-underline-offset: .3em;
+  transition: color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), background-color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+@media (hover: hover) {
+  .intro-pista__saltar:hover { color: var(--ink, #2e2621); background: var(--paper-deep, #ecdfcd); }
+}
+
+/* ---------- Movimiento reducido: sin el corrimiento de la flecha ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-empezar:focus-visible .intro-empezar__flecha { transform: none; }
+
+  @media (hover: hover) {
+    .intro-empezar:hover .intro-empezar__flecha { transform: none; }
+  }
+}

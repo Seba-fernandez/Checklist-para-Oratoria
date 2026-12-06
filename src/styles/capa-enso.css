@@ -1,0 +1,44 @@
+/* Ensō de continuidad: capa fija detrás del paginador. CapaEnso fija
+   --enso-x/-y/-escala/-giro según la página actual. */
+
+.capa-enso {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.capa-enso__circulo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 70vmin;
+  height: 70vmin;
+  margin: -35vmin 0 0 -35vmin;
+  overflow: visible;
+  transform:
+    translate3d(var(--enso-x, 18vw), var(--enso-y, -8vh), 0)
+    scale(var(--enso-escala, 1))
+    rotate(var(--enso-giro, 0deg));
+  transition: transform 1200ms var(--ease-papel, cubic-bezier(.76, 0, .24, 1));
+}
+
+.capa-enso__circulo path {
+  fill: none;
+  stroke: var(--vermilion, #b04e37);
+  stroke-opacity: .14;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  /* Arco abierto (331° de 360°) para que la rotación se note. Es un path y no
+     un circle con dasharray porque, con non-scaling-stroke, el hueco desaparece. */
+  stroke-linecap: round;
+}
+
+/* Movimiento reducido: quieto en su primera posición. */
+@media (prefers-reduced-motion: reduce) {
+  .capa-enso__circulo {
+    transform: translate3d(18vw, -8vh, 0);
+    transition: none;
+  }
+}

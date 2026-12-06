@@ -1,0 +1,296 @@
+/* Botón de diagnóstico. Siempre dice qué hace; el anillo alrededor del ensō
+   se llena con lo marcado.
+   < 480 px: disco con "Diagnóstico" abajo. 480–860 px: píldora "Ver diagnóstico".
+   ≥ 861 px: pestaña vertical en el borde derecho.
+   Sin marcas: papel suave en vez de bermellón (sigue clickeable: tiembla y avisa). */
+
+.bd {
+  position: fixed;
+  z-index: 40;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(8px, calc(env(safe-area-inset-bottom) + 6px));
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), translate 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), visibility 0s;
+}
+
+/* Fuera de lugar (bienvenida, resultado): se retira y no recibe foco (inert). */
+.bd--oculto {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 10px;
+  transition: opacity 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), translate 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), visibility 0s linear 260ms;
+}
+
+.bd__btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 76px;
+  border: 0;
+  padding: 0;
+  color: var(--ink-soft, #5f534a);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* `translate` es independiente de `transform`: el temblor y el hover no se pisan */
+  transition: transform 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), background-color 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), color 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.bd__btn:active { transform: scale(.97); }
+.bd__btn:focus { outline: none; }
+
+.bd__btn:focus-visible {
+  outline: 2px solid rgb(176 78 55 / 55%);
+  outline-offset: 3px;
+}
+
+/* La superficie de color: el disco en mobile angosto, el botón entero en el resto. */
+.bd__disco {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--vermilion, #b04e37);
+  box-shadow: 0 6px 18px rgb(46 38 33 / 22%);
+  transition: background-color 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), box-shadow 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.bd__btn[aria-disabled="true"] .bd__disco {
+  background: var(--paper-deep, #ecdfcd);
+  box-shadow: inset 0 0 0 1px var(--hairline-campo, rgb(46 38 33 / 26%));
+}
+
+/* Ensō de pincel relleno; en hover gira apenas, como un pincel que se acomoda */
+.bd__icono {
+  display: block;
+  flex: none;
+  overflow: visible;
+  transition: transform 320ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.bd__enso { fill: #fbf6ec; }
+
+.bd__anillo-fondo,
+.bd__anillo {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.bd__anillo-fondo { stroke: rgb(251 246 236 / 30%); }
+
+.bd__anillo {
+  stroke: #fbf6ec;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p, 0));
+  transform: rotate(-90deg);
+  transform-origin: 20px 20px;
+  transition: stroke-dashoffset 600ms var(--ease-tinta, cubic-bezier(.16, 1, .3, 1));
+}
+
+.bd__btn[aria-disabled="true"] .bd__enso { fill: var(--ink-soft, #5f534a); }
+.bd__btn[aria-disabled="true"] .bd__anillo-fondo { stroke: var(--hairline-campo, rgb(46 38 33 / 26%)); }
+
+.bd__texto {
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.bd__texto--largo { display: none; }
+
+/* Globito: arriba del botón en mobile */
+.bd__aviso {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--ink, #2e2621);
+  color: #fbf6ec;
+  font-size: .82rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 240ms var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)), translate 240ms var(--ease-tinta, cubic-bezier(.16, 1, .3, 1));
+}
+
+.bd__aviso::after {
+  content: "";
+  position: absolute;
+  right: 30px;
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.bd__aviso--visible {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Temblor amortiguado */
+.bd__btn--tiembla {
+  animation: bd-temblor 420ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+@keyframes bd-temblor {
+  0%, 100% { translate: 0 0; }
+  16% { translate: -7px 0; }
+  32% { translate: 7px 0; }
+  48% { translate: -5px 0; }
+  62% { translate: 5px 0; }
+  75% { translate: -3px 0; }
+  86% { translate: 1.5px 0; }
+}
+
+@keyframes bd-parpadeo {
+  50% { opacity: .55; }
+}
+
+/* Hover solo con puntero real */
+@media (hover: hover) {
+  .bd__btn:not([aria-disabled="true"]):hover .bd__disco { box-shadow: 0 10px 26px rgb(46 38 33 / 30%); }
+
+  .bd__btn:hover .bd__icono { transform: rotate(-12deg) scale(1.06); }
+}
+
+/* ---------- 480–860 px: píldora con el texto completo ---------- */
+
+@media (min-width: 480px) {
+  .bd {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+
+  .bd__btn {
+    flex-direction: row;
+    gap: 8px;
+    height: 52px;
+    border-radius: 26px;
+    padding: 0 20px 0 8px;
+    color: #fbf6ec;
+    background: var(--vermilion, #b04e37);
+    box-shadow: 0 6px 18px rgb(46 38 33 / 22%);
+  }
+
+  .bd__btn[aria-disabled="true"] {
+    color: var(--ink-soft, #5f534a);
+    background: var(--paper-deep, #ecdfcd);
+    box-shadow: inset 0 0 0 1px var(--hairline-campo, rgb(46 38 33 / 26%));
+  }
+
+  .bd__disco,
+  .bd__btn[aria-disabled="true"] .bd__disco {
+    width: 36px;
+    height: 36px;
+    background: none;
+    box-shadow: none;
+  }
+
+  .bd__texto { font-size: .9375rem; font-weight: 500; letter-spacing: 0; }
+  .bd__texto--largo { display: block; }
+  .bd__texto--corto { display: none; }
+
+  @media (hover: hover) {
+    .bd__btn:not([aria-disabled="true"]):hover { background: var(--vermilion-deep, #8e3c29); }
+  }
+}
+
+/* ---------- Desktop: pestaña vertical pegada al borde derecho ---------- */
+
+@media (min-width: 861px) {
+  .bd {
+    top: 50%;
+    right: 0;
+    bottom: auto;
+    translate: 0 -50%;
+  }
+
+  .bd--oculto { translate: 10px -50%; }
+
+  .bd__btn {
+    flex-direction: column;
+    gap: 12px;
+    width: 52px;
+    min-width: 0;
+    height: auto;
+    border-radius: 14px 0 0 14px;
+    padding: 12px 0 18px;
+  }
+
+  .bd__texto {
+    writing-mode: vertical-rl;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  .bd__aviso {
+    right: calc(100% + 12px);
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    translate: 8px 0;
+  }
+
+  .bd__aviso::after {
+    right: -4px;
+    bottom: auto;
+    top: 50%;
+    margin-top: -4px;
+  }
+
+  @media (hover: hover) {
+    .bd__btn:hover { transform: translateX(-4px); }
+    .bd__btn:hover:active { transform: translateX(-4px) scale(.97); }
+  }
+}
+
+/* Movimiento reducido: sin temblor ni giro, solo parpadeo y fundidos cortos */
+@media (prefers-reduced-motion: reduce) {
+  .bd { translate: none; transition: opacity 200ms linear, visibility 0s; }
+  .bd--oculto { translate: none; transition: opacity 200ms linear, visibility 0s linear 200ms; }
+
+  .bd__btn,
+  .bd__aviso {
+    transition-duration: 200ms;
+  }
+
+  .bd__aviso,
+  .bd__aviso--visible {
+    translate: 0 0;
+  }
+
+  .bd__btn--tiembla {
+    animation: bd-parpadeo 300ms linear;
+  }
+
+  .bd__icono,
+  .bd__anillo {
+    transition: none;
+  }
+
+  .bd__btn:hover .bd__icono {
+    transform: none;
+  }
+
+  @media (min-width: 861px) {
+    .bd,
+    .bd--oculto { translate: 0 -50%; }
+
+    @media (hover: hover) {
+      .bd__btn:hover { transform: none; }
+    }
+  }
+}

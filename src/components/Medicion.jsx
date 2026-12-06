@@ -1,4 +1,6 @@
 import { evaluarPpm, PPM } from '../motor/index.js';
+import TextoRevelado from './TextoRevelado';
+import { retraso } from '../utils/revelado';
 
 // Velocidad de lectura: el único criterio del marco con umbral medible.
 // Se calcula en el navegador, sin IA.
@@ -8,16 +10,14 @@ export default function Medicion({ valores, onChange, ppm }) {
   return (
     <section className="panel measure-panel" aria-labelledby="medicion-title">
       <div className="panel-head">
-        <span className="panel-mark" aria-hidden="true">⏱</span>
-        <div>
-          <h2 className="panel-title" id="medicion-title">Velocidad real de lectura</h2>
-          <p className="panel-caption">
-            Opcional · franja óptima {PPM.optimo[0]}–{PPM.optimo[1]} ppm
-          </p>
-        </div>
+        <span className="panel-mark revela" aria-hidden="true">06</span>
+        <TextoRevelado className="panel-title" id="medicion-title" texto="Velocidad real de lectura" retraso={80} />
+        <p className="panel-caption revela" style={retraso(380)}>
+          Opcional · franja óptima {PPM.optimo[0]}–{PPM.optimo[1]} ppm
+        </p>
       </div>
 
-      <div className="measure-fields">
+      <div className="measure-fields revela" style={retraso(460)}>
         <div className="field-group">
           <label className="field-label" htmlFor="medicion-palabras">Palabras del texto</label>
           <input
@@ -47,7 +47,7 @@ export default function Medicion({ valores, onChange, ppm }) {
         </div>
       </div>
 
-      <div className="measure-readout" aria-live="polite">
+      <div className="measure-readout revela" style={retraso(540)} aria-live="polite">
         {lectura ? (
           <>
             <strong className={`measure-value is-${lectura.estado.replace(/\s/g, '-')}`}>

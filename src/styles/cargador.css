@@ -1,0 +1,340 @@
+/* Pantalla de carga: tinta que se escribe, ensō, ciruelo y papel que se abre.
+   Los tiempos llegan como variables desde Cargador.jsx (orquestador único).
+   Solo se animan transform, opacity, stroke-dashoffset y un blur corto (relleno de los kanji). */
+
+.cargador {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* ── Hojas de papel (el fondo del telón) ─────────────────────────────────── */
+.cargador__hoja {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(50% + 1px); /* 1px de solapamiento: sin costura visible */
+  background-color: var(--paper-loader, #f1e9dc);
+}
+
+.cargador__hoja--izq { left: 0; }
+.cargador__hoja--der { right: 0; }
+
+/* Grano estático del papel (no se anima). */
+.cargador__hoja::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.055;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+  background-size: 220px 220px;
+}
+
+/* Sombra tenue en el borde interior: aparece recién cuando la hoja se mueve. */
+.cargador__hoja::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cargador__hoja--izq::after {
+  right: 0;
+  box-shadow: 6px 0 28px 2px rgb(39 40 32 / 10%);
+}
+
+.cargador__hoja--der::after {
+  left: 0;
+  box-shadow: -6px 0 28px 2px rgb(39 40 32 / 10%);
+}
+
+/* ── Escena y logo ───────────────────────────────────────────────────────── */
+.cargador__escena {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.cargador__logo {
+  display: block;
+  width: min(78vmin, 560px);
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.cargador__linea {
+  stroke: var(--vermilion, #a84935);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform: scaleY(0);
+}
+
+.cargador__linea--sup { transform-origin: 50% 0; }
+.cargador__linea--inf { transform-origin: 50% 100%; }
+
+.cargador__kanji {
+  font-family: var(--font-kanji, "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif);
+  font-weight: 500;
+  font-size: 150px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.cargador__kanji--trazo {
+  fill: none;
+  stroke: var(--ink, #272820);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-dasharray: 2400 2400;
+  stroke-dashoffset: 2400;
+}
+
+.cargador__kanji--relleno {
+  fill: var(--ink, #272820);
+  opacity: 0;
+}
+
+.cargador__barrido { transform: translateY(0); }
+
+.cargador__enso { fill: var(--vermilion, #a84935); }
+
+.cargador__enso-pelo {
+  fill: none;
+  stroke: var(--vermilion, #a84935);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.cargador__enso-veta {
+  fill: none;
+  stroke: var(--paper-loader, #f1e9dc);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.cargador__enso-guia {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 46;
+  stroke-linecap: butt;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+.cargador__tallo,
+.cargador__ramita {
+  fill: none;
+  stroke: var(--ink, #272820);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.cargador__tallo { stroke-width: 4.5; }
+.cargador__ramita { stroke-width: 2.2; }
+
+.cargador__flor {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.6);
+  opacity: 0;
+}
+
+.cargador__petalos { fill: var(--vermilion, #a84935); }
+.cargador__flor-centro { fill: var(--paper-loader, #f1e9dc); opacity: 0.55; }
+.cargador__estambres { fill: var(--vermilion-deep, #873b2b); }
+.cargador__pimpollo { fill: var(--vermilion-deep, #873b2b); }
+
+/* Corte vertical de la salida: sigue el eje del logo. */
+.cargador__corte {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 0.75px);
+  width: 1.5px;
+  height: 100%;
+  background: var(--vermilion, #a84935);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+/* ── Paso 1: líneas (arrancan con el montaje) ────────────────────────────── */
+.cargador .cargador__linea {
+  animation: cargador-linea var(--dur-lineas) var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)) both;
+}
+
+/* ── Pasos 2 a 4: se disparan juntos con la clase "escribe" ──────────────── */
+.cargador--escribe .cargador__barrido,
+.cargador--sale .cargador__barrido {
+  animation: cargador-barrido var(--dur-kanji) cubic-bezier(.45, .05, .35, 1) var(--d) both;
+}
+
+.cargador--escribe .cargador__kanji--trazo,
+.cargador--sale .cargador__kanji--trazo {
+  animation: cargador-trazo var(--dur-kanji) var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)) var(--d) both;
+}
+
+.cargador--escribe .cargador__kanji--relleno,
+.cargador--sale .cargador__kanji--relleno {
+  animation: cargador-relleno var(--dur-relleno) var(--ease-suave, cubic-bezier(.4, 0, .2, 1)) var(--d) both;
+}
+
+/* Pincelada: entra rápido y desacelera al levantar el pincel. */
+.cargador--escribe .cargador__enso-guia,
+.cargador--sale .cargador__enso-guia {
+  animation: cargador-dibujo var(--dur-enso) cubic-bezier(.3, .55, .25, 1) var(--d-enso) both;
+}
+
+.cargador--escribe .cargador__tallo,
+.cargador--escribe .cargador__ramita,
+.cargador--sale .cargador__tallo,
+.cargador--sale .cargador__ramita {
+  animation: cargador-tallo var(--dur-tallo) var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)) var(--d-tallo) both;
+}
+
+.cargador--escribe .cargador__ramita,
+.cargador--sale .cargador__ramita {
+  animation-delay: calc(var(--d-tallo) + 120ms);
+}
+
+.cargador--escribe .cargador__flor,
+.cargador--sale .cargador__flor {
+  animation: cargador-flor var(--dur-flor) var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)) var(--d) both;
+}
+
+.cargador--escribe .cargador__flor,
+.cargador--escribe .cargador__kanji--relleno {
+  will-change: transform, opacity;
+}
+
+/* ── Paso 6: salida ──────────────────────────────────────────────────────── */
+.cargador--sale { pointer-events: none; }
+
+.cargador--sale .cargador__escena {
+  will-change: opacity;
+  animation: cargador-logo-fuera var(--dur-logo-fuera) var(--ease-suave, cubic-bezier(.4, 0, .2, 1)) both;
+}
+
+.cargador--sale .cargador__corte {
+  will-change: transform, opacity;
+  animation:
+    cargador-corte var(--dur-corte) var(--ease-tinta, cubic-bezier(.16, 1, .3, 1)) both,
+    cargador-desvanecer 300ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)) var(--d-hojas) both;
+}
+
+.cargador--sale .cargador__hoja {
+  will-change: transform;
+  animation: var(--anim-hoja) var(--dur-hojas) var(--ease-papel, cubic-bezier(.76, 0, .24, 1)) var(--d-hojas) both;
+}
+
+.cargador--sale .cargador__hoja--izq { --anim-hoja: cargador-hoja-izq; }
+.cargador--sale .cargador__hoja--der { --anim-hoja: cargador-hoja-der; }
+
+.cargador--sale .cargador__hoja::after {
+  animation: cargador-aparecer 240ms linear var(--d-hojas) both;
+}
+
+/* ── Movimiento reducido: logo quieto, luego un fundido corto ────────────── */
+.cargador--reducido .cargador__logo *,
+.cargador--reducido .cargador__hoja,
+.cargador--reducido .cargador__hoja::after,
+.cargador--reducido .cargador__escena,
+.cargador--reducido .cargador__corte {
+  animation: none !important;
+}
+
+.cargador--reducido .cargador__linea,
+.cargador--reducido .cargador__flor { transform: none; opacity: 1; }
+.cargador--reducido .cargador__barrido { transform: translateY(var(--barrido)); }
+.cargador--reducido .cargador__kanji--trazo,
+.cargador--reducido .cargador__enso-guia { stroke-dashoffset: 0; }
+.cargador--reducido .cargador__kanji--relleno { opacity: 1; }
+.cargador--reducido .cargador__tallo,
+.cargador--reducido .cargador__ramita { stroke-dashoffset: 0; opacity: 1; }
+.cargador--reducido .cargador__enso-guia { stroke-dasharray: none; }
+
+.cargador--reducido.cargador--sale {
+  animation: cargador-desvanecer var(--dur-fundido) linear both;
+}
+
+/* ── Keyframes ───────────────────────────────────────────────────────────── */
+@keyframes cargador-linea {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes cargador-barrido {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--barrido)); }
+}
+
+@keyframes cargador-trazo {
+  from { stroke-dashoffset: 2400; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes cargador-relleno {
+  from { opacity: 0; filter: blur(6px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes cargador-dibujo {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes cargador-tallo {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  12% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes cargador-flor {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes cargador-logo-fuera {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes cargador-corte {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes cargador-desvanecer {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes cargador-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cargador-hoja-izq {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes cargador-hoja-der {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}

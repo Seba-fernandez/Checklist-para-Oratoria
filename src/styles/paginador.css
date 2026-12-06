@@ -1,0 +1,410 @@
+/* Navegación por pantallas: el documento nunca scrollea. Cada página ocupa
+   la pantalla entera; la que excede el alto scrollea por dentro.
+   Estados (data-estado): 'entra' = posición de partida (dos frames),
+   'activa' = transiciona a reposo, 'sale' = se va, 'oculta' = fuera.
+   data-direccion ('adelante' | 'atras') decide hacia dónde se desplazan.
+   Tiempos: deben coincidir con las constantes de Paginador.jsx. */
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.paginador {
+  --pagina-salida: 800ms;
+  --pagina-entrada: 900ms;
+  --pagina-demora: 120ms;
+  --pagina-pie: calc(88px + env(safe-area-inset-bottom));   /* indicador, "Siguiente" y botón flotante */
+  --pagina-pad-x: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  .paginador { height: 100dvh; }
+}
+
+/* ---------- Páginas ---------- */
+
+.pagina {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  overflow-x: hidden;
+  overflow-y: auto;            /* resguardo: lo que no entra en 320×568 scrollea adentro */
+  overscroll-behavior: contain;
+  padding: max(28px, env(safe-area-inset-top)) var(--pagina-pad-x) var(--pagina-pie);
+  visibility: hidden;
+  opacity: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline, rgb(46 38 33 / 12%)) transparent;
+}
+
+/* Lo que scrollea por dentro se desvanece al entrar en la franja del pie,
+   así no pasa por debajo del indicador ni del botón flotante. Al final del
+   scroll el contenido termina justo arriba de esa franja: nada queda tapado. */
+.pagina {
+  --pagina-fundido: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--pagina-pie)),
+    transparent calc(100% - var(--pagina-pie) + 24px)
+  );
+  -webkit-mask-image: var(--pagina-fundido);
+  mask-image: var(--pagina-fundido);
+}
+
+.pagina:focus { outline: none; }   /* recibe foco por programa; no es un control */
+
+/* Centrado seguro: margin auto se anula si el contenido excede y no se corta arriba. */
+.pagina__contenido {
+  width: min(100%, 46rem);
+  min-width: 0;
+  margin: auto;
+}
+
+.pagina--ancha .pagina__contenido { width: min(100%, 72rem); }
+
+.pagina[data-estado="entra"] {
+  visibility: visible;
+  opacity: 0;
+  transform: translate3d(0, 5vh, 0);
+  transition: none;
+}
+
+.pagina[data-estado="entra"][data-direccion="atras"] { transform: translate3d(0, -5vh, 0); }
+
+.pagina[data-estado="activa"] {
+  z-index: 2;
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--pagina-entrada) var(--ease-papel, cubic-bezier(.76, 0, .24, 1)) var(--pagina-demora),
+    transform var(--pagina-entrada) var(--ease-papel, cubic-bezier(.76, 0, .24, 1)) var(--pagina-demora);
+}
+
+.pagina[data-estado="sale"] {
+  visibility: visible;
+  opacity: 0;
+  transform: translate3d(0, -4vh, 0);
+  pointer-events: none;
+  transition:
+    opacity var(--pagina-salida) var(--ease-papel, cubic-bezier(.76, 0, .24, 1)),
+    transform var(--pagina-salida) var(--ease-papel, cubic-bezier(.76, 0, .24, 1));
+}
+
+.pagina[data-estado="sale"][data-direccion="atras"] { transform: translate3d(0, 4vh, 0); }
+
+.pagina[data-estado="oculta"] { transition: none; }
+
+/* ---------- Pie: indicador + "Siguiente" ----------
+   Mobile: una fila entre el borde izquierdo y el botón de diagnóstico
+   (--pie-reserva, su ancho). Indicador compacto (↑ 07 / 15) y "Siguiente"
+   centrado en lo que queda.
+   Desktop: mapa abajo a la izquierda y "Siguiente" en el centro de la pantalla;
+   las pestañas de diagnóstico y del recorrido van en los bordes, a media altura. */
+
+.paginador-pie {
+  --pie-reserva: 96px;
+
+  position: absolute;
+  right: max(var(--pie-reserva), env(safe-area-inset-right));
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 10px));
+  left: max(6px, env(safe-area-inset-left));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.paginador-pie > *,
+.paginador-pie__centro > * { pointer-events: auto; }
+
+.paginador-pie__centro {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.paginador-indicador {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.paginador-indicador__boton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-soft, #5f534a);
+  background: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), opacity 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.paginador-indicador__boton:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.paginador-indicador__estado {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.paginador-indicador__numero {
+  color: var(--ink-soft, #5f534a);
+  font-size: .9375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+/* La etiqueta y el mapa son de desktop. */
+.paginador-indicador__etiqueta,
+.paginador-mapa { display: none; }
+
+/* ---------- "Siguiente · Claridad ↓" ---------- */
+
+.paginador-siguiente {
+  display: grid;
+  justify-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--radio, 14px);
+  padding: 4px 12px;
+  color: var(--ink, #2e2621);
+  background: none;
+  cursor: pointer;
+  line-height: 1.25;
+  text-align: center;
+  transition: background-color 260ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+}
+
+.paginador-siguiente__kicker {
+  color: var(--muted, #6f6257);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.paginador-siguiente__destino {
+  font-size: .9375rem;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+/* La flecha respira hacia abajo: invita sin insistir. */
+.paginador-siguiente__flecha {
+  display: inline-block;
+  margin-left: .4em;
+  color: var(--vermilion, #b04e37);
+  animation: siguiente-respira 2.6s var(--ease-suave, cubic-bezier(.4, 0, .2, 1)) infinite;
+}
+
+@keyframes siguiente-respira {
+  0%, 100% { transform: translateY(-1px); }
+  50% { transform: translateY(3px); }
+}
+
+@media (hover: hover) {
+  .paginador-indicador__boton:not(:disabled):hover { color: var(--ink, #2e2621); }
+  .paginador-siguiente:hover { background: var(--paper-deep, #ecdfcd); }
+}
+
+/* Con el botón de diagnóstico en píldora (480–860 px) la reserva es más ancha. */
+@media (min-width: 480px) {
+  .paginador-pie { --pie-reserva: 216px; }
+  .paginador-siguiente__destino { font-size: 1rem; }
+}
+
+/* Botón de diagnóstico retirado (bienvenida, resultado): la fila usa todo el ancho. */
+.paginador:has(.bd--oculto) .paginador-pie { --pie-reserva: 6px; }
+
+/* ---------- Desktop: el mapa ---------- */
+
+@media (min-width: 861px) {
+  .paginador { --pagina-pad-x: 96px; }
+
+  .paginador-pie {
+    right: max(24px, env(safe-area-inset-right));
+    left: max(24px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+  }
+
+  .paginador-pie__centro { grid-column: 2; }
+
+  .paginador-indicador {
+    grid-column: 1;
+    grid-row: 1;
+    display: grid;
+    justify-self: start;
+  }
+
+  .paginador-indicador__boton { display: none; }
+
+  .paginador-indicador__estado {
+    display: flex;
+    align-items: baseline;
+    gap: .6em;
+    white-space: nowrap;
+  }
+
+  .paginador-indicador__etiqueta {
+    display: inline;
+    color: var(--ink-soft, #5f534a);
+    font-size: .9375rem;
+  }
+
+  .paginador-indicador__etiqueta::before {
+    margin-right: .6em;
+    color: var(--muted, #6f6257);
+    content: "·";
+  }
+
+  .paginador-mapa {
+    display: flex;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .paginador-mapa__grupo {
+    display: grid;
+    justify-items: start;
+  }
+
+  .paginador-mapa__marcas {
+    display: flex;
+    margin: 0 0 0 -7px;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Cada marca: 20 × 44 px de área (contiguas: una franja continua), una rayita de tinta adentro. */
+  .paginador-mapa__marca {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+  }
+
+  .paginador-mapa__marca::before {
+    width: 2px;
+    height: 20px;
+    border-radius: 1px;
+    background: var(--hairline-campo, rgb(46 38 33 / 26%));
+    content: "";
+    transform: scaleY(.6);
+    transition: transform 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), background-color 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+  }
+
+  .paginador-mapa__marca[data-vista]::before { background: var(--ink-soft, #5f534a); }
+
+  .paginador-mapa__marca[aria-current]::before {
+    background: var(--vermilion, #b04e37);
+    transform: none;
+  }
+
+  /* Nombre de la pantalla, arriba de la marca, al apuntarla o enfocarla. */
+  .paginador-mapa__marca::after {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: var(--paper, #f5ede1);
+    background: var(--ink, #2e2621);
+    content: attr(data-etiqueta);
+    font-size: .8125rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    transition: opacity 220ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), transform 220ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+  }
+
+  .paginador-mapa__marca:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .paginador-mapa__nombre {
+    margin-top: -8px;
+    color: var(--muted, #6f6257);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: .7;
+    transition: opacity 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1)), color 280ms var(--ease-suave, cubic-bezier(.4, 0, .2, 1));
+  }
+
+  .paginador-mapa__grupo[data-actual] .paginador-mapa__nombre {
+    color: var(--ink-soft, #5f534a);
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .paginador-mapa__marca:hover::before { transform: none; }
+
+    .paginador-mapa__marca:hover::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+}
+
+/* ---------- Movimiento reducido: fundido corto, sin desplazamiento ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .paginador {
+    --pagina-salida: 200ms;
+    --pagina-entrada: 200ms;
+    --pagina-demora: 0ms;
+  }
+
+  .paginador .pagina[data-estado][data-direccion] { transform: none; }
+
+  .paginador-siguiente__flecha { animation: none; }
+
+  .paginador-mapa__marca::before,
+  .paginador-mapa__marca::after,
+  .paginador-mapa__nombre { transition-duration: 200ms; }
+
+  .paginador-mapa__marca::after,
+  .paginador-mapa__marca:focus-visible::after { transform: translate(-50%, 0); }
+}

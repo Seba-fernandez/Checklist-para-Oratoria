@@ -1,7 +1,7 @@
 import { anclaDe } from '../motor/index.js';
 
 // Una sola escala de color para las notas, derivada de los anclajes del marco
-// (marco.js › ANCLAS). Resultado e Historial la comparten: antes cada uno tenía
+// (marco.js › ANCLAS). Resultado y Recorrido la comparten: antes cada uno tenía
 // sus propios cortes y una misma nota salía de distinto color en cada lado.
 const CLASES = {
   inefectivo: 'baja',
