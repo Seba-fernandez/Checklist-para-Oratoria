@@ -12,6 +12,86 @@ import { CRITERIOS } from '../src/motor/marco.js';
 
 const MODELO = 'claude-haiku-4-5-20251001';
 
+// ── Límite de consultas ──
+// Frena que alguien gaste la clave a fuerza de pedidos. Vive en la memoria de
+// ESTA instancia: Vercel puede levantar varias a la vez y cada una cuenta por
+// su lado (y se reinicia en frío), así que es un freno, no un tope exacto.
+// Para un límite global de verdad hace falta un almacén compartido (KV, Redis).
+const MINUTO = 60_000;
+const HORA = 60 * MINUTO;
+const DIA = 24 * HORA;
+const POR_IP_MINUTO = 5;  // un uso normal pide 1 al diagnosticar y 1 al guardar
+const POR_IP_DIA = 30;    // ~15 prácticas completas por día desde una misma IP
+const GLOBAL_HORA = 200;  // freno ante muchas IPs distintas, por instancia
+
+// Solo se pueden llamar desde la app: producción, sus vistas previas y local.
+const HOST_PRODUCCION = 'checklist-para-oratoria.vercel.app';
+const HOST_VISTA_PREVIA = /^checklist-para-oratoria-[a-z0-9-]+\.vercel\.app$/;
+const HOSTS_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+const consultasPorIp = new Map(); // ip -> marcas de tiempo admitidas, de vieja a nueva
+const consultasGlobales = [];      // marcas de tiempo admitidas en la última hora
+let ultimaLimpieza = 0;
+
+// Sin Origin (curl, otro servidor) pasa: a ese lo frena el límite.
+function origenPermitido(origin) {
+  if (!origin) return true;
+  let url;
+  try { url = new URL(origin); } catch { return false; }
+  const host = url.hostname;
+  if (url.protocol === 'https:' && (host === HOST_PRODUCCION || HOST_VISTA_PREVIA.test(host))) return true;
+  return HOSTS_LOCALES.has(host) && (url.protocol === 'http:' || url.protocol === 'https:');
+}
+
+// En Vercel, x-forwarded-for y x-real-ip los pone la plataforma con la IP real.
+function ipDe(req) {
+  const h = req.headers || {};
+  const valor = v => String((Array.isArray(v) ? v[0] : v) || '');
+  const reenviada = valor(h['x-forwarded-for']).split(',')[0].trim();
+  const real = valor(h['x-real-ip']).trim();
+  return (reenviada || real || 'desconocida').slice(0, 64);
+}
+
+const segundosHasta = (marca, ventana, ahora) => Math.max(1, Math.ceil((marca + ventana - ahora) / 1000));
+
+// Ventana deslizante. Devuelve null si la consulta entra (y la anota), o
+// { espera, error } si se pasa. Los pedidos rechazados no se anotan.
+function admitir(ip, ahora) {
+  // Las IPs que no consultaron en el último día salen del Map.
+  if (ahora - ultimaLimpieza > MINUTO) {
+    for (const [clave, marcas] of consultasPorIp) {
+      if (!marcas.length || marcas[marcas.length - 1] <= ahora - DIA) consultasPorIp.delete(clave);
+    }
+    ultimaLimpieza = ahora;
+  }
+  while (consultasGlobales.length && consultasGlobales[0] <= ahora - HORA) consultasGlobales.shift();
+
+  const marcas = (consultasPorIp.get(ip) || []).filter(t => t > ahora - DIA);
+  const ultimoMinuto = marcas.filter(t => t > ahora - MINUTO);
+
+  if (marcas.length >= POR_IP_DIA) {
+    return {
+      espera: segundosHasta(marcas[marcas.length - POR_IP_DIA], DIA, ahora),
+      error: 'Llegaste al máximo de consultas por hoy. Probá de nuevo más tarde.',
+    };
+  }
+  if (ultimoMinuto.length >= POR_IP_MINUTO) {
+    const espera = segundosHasta(ultimoMinuto[ultimoMinuto.length - POR_IP_MINUTO], MINUTO, ahora);
+    return { espera, error: `Hiciste muchas consultas seguidas. Esperá ${espera} segundos y volvé a probar.` };
+  }
+  if (consultasGlobales.length >= GLOBAL_HORA) {
+    return {
+      espera: segundosHasta(consultasGlobales[consultasGlobales.length - GLOBAL_HORA], HORA, ahora),
+      error: 'Hay demasiadas consultas en este momento. Probá de nuevo en un rato.',
+    };
+  }
+
+  marcas.push(ahora);
+  consultasPorIp.set(ip, marcas);
+  consultasGlobales.push(ahora);
+  return null;
+}
+
 // ── Sanitizado: limita tamaños para que no se pueda abusar del endpoint ──
 const txt = (v, max = 500) => (typeof v === 'string' ? v.slice(0, max) : '');
 // Cuantos indicadores tiene cada bloque. Un maximo global dejaria pasar idx=4
@@ -91,6 +171,8 @@ async function pedirAClaude(prompt, maxTokens) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
 
+  if (!origenPermitido(req.headers?.origin)) return res.status(403).json({ error: 'Origen no permitido' });
+
   if (!process.env.ANTHROPIC_API_KEY) {
     return res.status(500).json({ error: 'Falta configurar ANTHROPIC_API_KEY en el servidor' });
   }
@@ -103,6 +185,16 @@ export default async function handler(req, res) {
 
   const marcados = limpiarMarcados(body.marcados);
   if (marcados.length === 0) return res.status(400).json({ error: 'No hay ítems marcados' });
+  if (body.tipo !== 'diagnostico' && body.tipo !== 'progreso') {
+    return res.status(400).json({ error: 'Tipo de pedido inválido' });
+  }
+
+  // Recién acá, con el pedido ya validado, se cuenta contra el límite.
+  const rechazo = admitir(ipDe(req), Date.now());
+  if (rechazo) {
+    res.setHeader('Retry-After', String(rechazo.espera));
+    return res.status(429).json({ error: rechazo.error });
+  }
 
   const titulo = txt(body.titulo, 150);
   const rubrica = evaluar(marcados, { ppm: limpiarPpm(body.ppm) });
@@ -118,7 +210,7 @@ export default async function handler(req, res) {
       },
     });
     maxTokens = 600;
-  } else if (body.tipo === 'progreso') {
+  } else {
     const historial = limpiarHistorial(body.historial);
     prompt = promptProgreso({
       rubrica,
@@ -127,8 +219,6 @@ export default async function handler(req, res) {
       titulo,
     });
     maxTokens = 800;
-  } else {
-    return res.status(400).json({ error: 'Tipo de pedido inválido' });
   }
 
   try {
