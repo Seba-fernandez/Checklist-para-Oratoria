@@ -179,7 +179,7 @@
   max-width: 30ch;
   font-size: 1.1875rem;
   font-weight: 500;
-  font-variation-settings: "SOFT" 100, "opsz" 36;
+  letter-spacing: -0.01em;
   line-height: 1.35;
   text-wrap: balance;
 }

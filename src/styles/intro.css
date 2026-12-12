@@ -39,8 +39,7 @@
   color: var(--ink, #2e2621);
   font-size: clamp(2.4rem, 6.2vw, 4.6rem);
   font-weight: 450;
-  font-variation-settings: "SOFT" 100, "opsz" 72;
-  letter-spacing: -.01em;
+  letter-spacing: -0.02em;
   line-height: 1.08;
 }
 
@@ -79,7 +78,7 @@
   color: var(--vermilion, #b04e37);
   font-size: 1.25em;
   font-weight: 400;
-  font-variation-settings: "SOFT" 100, "opsz" 144;
+  letter-spacing: -0.02em;
   line-height: 1;
   text-align: center;
 }
